@@ -25,8 +25,8 @@ Upload audio files on Song records (stored in `media/`).
 ## Notes
 - Seeded songs do not include audio files. Add MP3 files via `/admin` if you want playback.
 - The UI is multi-page (client-side routing). Direct refresh of routes is supported by Django catch-all routing.
-- If you already have a local `db.sqlite3` from a previous schema, delete it and rerun `migrate` to apply the new models.
-- Reads are load-balanced across two SQLite read replicas (`db_read_1.sqlite3`, `db_read_2.sqlite3`). Writes always go to `db.sqlite3`.
+- If you already have a local `db.sqlite3` from a previous schema, delete it. This project now uses Postgres.
+- Reads are load-balanced across two Postgres read replicas (`spotify_read_1`, `spotify_read_2`). Writes always go to `spotify`.
 
 ## New Features (Spotify-like)
 - Multi-page navigation (Home, Search, Library, Likes, Recommendations, Playlists, Recent, Artists, Albums)
@@ -37,7 +37,8 @@ Upload audio files on Song records (stored in `media/`).
 
 ## System Design Extras
 - Read replicas: `replica1` and `replica2` are configured in `spotify_clone/settings.py` and used by `spotify_clone/db_router.py` for read queries.
-- Replica sync command: `python manage.py sync_replicas` copies the primary SQLite DB to both replicas for demo purposes.
+- For local dev, replicas run on the same Postgres instance (separate databases). In real deployment, they'd be actual read replicas.
+- `sync_replicas` uses `dumpdata/loaddata` to copy data into replicas for demo purposes.
 
 ## API (JSON)
 - `POST /api/register` { email, password }
