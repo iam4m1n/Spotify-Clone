@@ -381,7 +381,7 @@ function App() {
         </nav>
 
         {route === "/" && (
-          <>
+          <React.Fragment>
             <Section title="Top Charts" subtitle="Most played right now.">
               <div className="grid">
                 {featured.map((song) => (
@@ -411,7 +411,7 @@ function App() {
                 ))}
               </div>
             </Section>
-          </>
+          </React.Fragment>
         )}
 
         {route === "/search" && (
