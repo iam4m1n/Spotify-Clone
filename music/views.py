@@ -90,7 +90,7 @@ def songs_view(request):
     if query:
         scored = []
         for song in songs:
-            hay = f\"{song.title} {song.artist.name} {song.album.title if song.album else ''}\".lower()
+            hay = f"{song.title} {song.artist.name} {song.album.title if song.album else ''}".lower()
             score = SequenceMatcher(None, query, hay).ratio()
             if score >= 0.3:
                 scored.append((score, song))
