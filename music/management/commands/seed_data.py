@@ -17,9 +17,9 @@ class Command(BaseCommand):
         created_users = []
         for email, password in users:
             user, created = User.objects.get_or_create(username=email, defaults={"email": email})
-            if created:
-                user.set_password(password)
-                user.save()
+            user.email = email
+            user.set_password(password)
+            user.save()
             created_users.append(user)
 
         genres = ["Synthwave", "Lo-fi", "Indie", "Hip-hop", "Ambient", "Electronic"]
