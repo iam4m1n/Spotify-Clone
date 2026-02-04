@@ -31,8 +31,9 @@ def _available_replicas():
         try:
             conn = connections[alias]
             with conn.cursor() as cursor:
-                tables = conn.introspection.table_names(cursor)
-            if "django_migrations" not in tables:
+                tables = set(conn.introspection.table_names(cursor))
+            required = {"django_migrations", "auth_user", "music_song"}
+            if not required.issubset(tables):
                 raise RuntimeError("migrations not applied")
             _REPLICA_READY[alias] = True
             available.append(alias)
@@ -46,6 +47,8 @@ class ReadReplicaRouter:
     """Route reads to replicas (if available) and writes to primary."""
 
     def db_for_read(self, model, **hints):
+        if model._meta.app_label in {"auth", "admin", "contenttypes", "sessions"}:
+            return "default"
         replicas = _available_replicas()
         if not replicas:
             return "default"
