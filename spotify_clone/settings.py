@@ -52,8 +52,18 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
-    }
+    },
+    "replica1": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db_read_1.sqlite3",
+    },
+    "replica2": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db_read_2.sqlite3",
+    },
 }
+
+DATABASE_ROUTERS = ["spotify_clone.db_router.ReadReplicaRouter"]
 
 AUTH_PASSWORD_VALIDATORS = []
 

@@ -7,6 +7,8 @@
    - `docker compose run --rm web python manage.py migrate`
 3. Seed demo data (songs + users):
    - `docker compose run --rm web python manage.py seed_data`
+4. Sync read replicas (system design demo):
+   - `docker compose run --rm web python manage.py sync_replicas`
 3. (Optional) Create admin user:
    - `docker compose run --rm web python manage.py createsuperuser`
 4. Open `http://localhost:8000`
@@ -24,6 +26,7 @@ Upload audio files on Song records (stored in `media/`).
 - Seeded songs do not include audio files. Add MP3 files via `/admin` if you want playback.
 - The UI is multi-page (client-side routing). Direct refresh of routes is supported by Django catch-all routing.
 - If you already have a local `db.sqlite3` from a previous schema, delete it and rerun `migrate` to apply the new models.
+- Reads are load-balanced across two SQLite read replicas (`db_read_1.sqlite3`, `db_read_2.sqlite3`). Writes always go to `db.sqlite3`.
 
 ## New Features (Spotify-like)
 - Multi-page navigation (Home, Search, Library, Likes, Recommendations, Playlists, Recent, Artists, Albums)
@@ -31,6 +34,10 @@ Upload audio files on Song records (stored in `media/`).
 - Recently played (`/api/recent`) and play tracking (`/api/plays`)
 - Playlists (create/list/add/remove)
 - Artists and albums index pages
+
+## System Design Extras
+- Read replicas: `replica1` and `replica2` are configured in `spotify_clone/settings.py` and used by `spotify_clone/db_router.py` for read queries.
+- Replica sync command: `python manage.py sync_replicas` copies the primary SQLite DB to both replicas for demo purposes.
 
 ## API (JSON)
 - `POST /api/register` { email, password }
