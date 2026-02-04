@@ -149,6 +149,7 @@ function App() {
   const [forgotStatus, setForgotStatus] = useState("");
   const [resetPassword, setResetPassword] = useState("");
   const [resetStatus, setResetStatus] = useState("");
+  const [searching, setSearching] = useState(false);
   const audioRef = React.useRef(null);
 
   async function loadMe() {
@@ -320,6 +321,19 @@ function App() {
   }, [user]);
 
   useEffect(() => {
+    if (route !== "/search") return;
+    const handler = setTimeout(async () => {
+      setSearching(true);
+      try {
+        await loadSongs();
+      } finally {
+        setSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [query, route]);
+
+  useEffect(() => {
     const onPop = () => setRoute(window.location.pathname);
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -485,6 +499,9 @@ function App() {
                 placeholder="Search songs"
               />
               <button className="btn" onClick={loadSongs}>Search</button>
+            </div>
+            <div className="search-status">
+              {searching ? "Searching..." : `${songs.length} results`}
             </div>
             <div className="grid">
               {songs.map((song) => (

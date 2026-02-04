@@ -193,6 +193,11 @@ body {
   margin: 16px 0 24px;
 }
 
+.search-status {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
