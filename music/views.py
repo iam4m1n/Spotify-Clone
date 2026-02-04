@@ -1,15 +1,22 @@
 import json
 from difflib import SequenceMatcher
 
+import requests
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.db.models import Case, Count, When
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
+from .analytics_client import send_play_event
 from .models import Genre, Like, LibraryEntry, PlayEvent, Playlist, PlaylistItem, Song
 
 
@@ -99,6 +106,51 @@ def me_view(request):
     if not request.user.is_authenticated:
         return JsonResponse({"user": None})
     return JsonResponse({"id": request.user.id, "email": request.user.email})
+
+
+@require_http_methods(["POST"])
+def password_reset_request_view(request):
+    data = _json_body(request)
+    email = (data.get("email") or "").strip().lower()
+    if not email:
+        return JsonResponse({"error": "email required"}, status=400)
+
+    user = User.objects.filter(email=email).first()
+    if user:
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        reset_url = f"{settings.FRONTEND_BASE_URL}/reset?uid={uid}&token={token}"
+        send_mail(
+            subject="Reset your Mini Spotify password",
+            message=f"Reset your password using this link: {reset_url}",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=True,
+        )
+    return JsonResponse({"ok": True})
+
+
+@require_http_methods(["POST"])
+def password_reset_confirm_view(request):
+    data = _json_body(request)
+    uid = data.get("uid")
+    token = data.get("token")
+    new_password = data.get("new_password")
+    if not uid or not token or not new_password:
+        return JsonResponse({"error": "uid, token, and new_password required"}, status=400)
+
+    try:
+        user_id = force_str(urlsafe_base64_decode(uid))
+        user = User.objects.get(pk=user_id)
+    except (User.DoesNotExist, ValueError, TypeError):
+        return JsonResponse({"error": "invalid user"}, status=400)
+
+    if not default_token_generator.check_token(user, token):
+        return JsonResponse({"error": "invalid token"}, status=400)
+
+    user.set_password(new_password)
+    user.save()
+    return JsonResponse({"ok": True})
 
 
 @require_http_methods(["GET"])
@@ -278,21 +330,39 @@ def recent_view(request):
 
 @require_http_methods(["GET"])
 def featured_view(request):
-    by_plays = (
-        Song.objects.annotate(play_count=Count("playevent"))
-        .order_by("-play_count", "title")
-        .select_related("artist", "album")
-        .prefetch_related("genres")[:20]
-    )
-    if by_plays and by_plays[0].play_count > 0:
-        songs = by_plays
-    else:
-        songs = (
-            Song.objects.annotate(like_count=Count("like"))
-            .order_by("-like_count", "title")
+    songs = []
+    try:
+        resp = requests.get(f"{settings.ANALYTICS_BASE_URL}/api/top?limit=20", timeout=1.5)
+        if resp.ok:
+            results = resp.json().get("results", [])
+            ids = [item.get("song_id") for item in results if item.get("song_id")]
+            if ids:
+                order = Case(*[When(id=pk, then=pos) for pos, pk in enumerate(ids)])
+                songs = list(
+                    Song.objects.filter(id__in=ids)
+                    .select_related("artist", "album")
+                    .prefetch_related("genres")
+                    .order_by(order)
+                )
+    except requests.RequestException:
+        songs = []
+
+    if not songs:
+        by_plays = (
+            Song.objects.annotate(play_count=Count("playevent"))
+            .order_by("-play_count", "title")
             .select_related("artist", "album")
             .prefetch_related("genres")[:20]
         )
+        if by_plays and by_plays[0].play_count > 0:
+            songs = by_plays
+        else:
+            songs = (
+                Song.objects.annotate(like_count=Count("like"))
+                .order_by("-like_count", "title")
+                .select_related("artist", "album")
+                .prefetch_related("genres")[:20]
+            )
     return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
 
 
@@ -308,6 +378,7 @@ def play_view(request):
     except Song.DoesNotExist:
         return JsonResponse({"error": "not found"}, status=404)
     PlayEvent.objects.create(user=request.user, song=song)
+    send_play_event(song.id, request.user.id if request.user.is_authenticated else None)
     return JsonResponse({"ok": True})
 
 

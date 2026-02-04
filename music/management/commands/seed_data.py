@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
+from music.analytics_client import send_play_event
 from music.models import Album, Artist, Genre, Like, LibraryEntry, PlayEvent, Playlist, PlaylistItem, Song
 
 
@@ -84,5 +85,8 @@ class Command(BaseCommand):
             PlayEvent.objects.create(user=created_users[0], song=song_objs[0])
             PlayEvent.objects.create(user=created_users[0], song=song_objs[1])
             PlayEvent.objects.create(user=created_users[1], song=song_objs[2])
+            send_play_event(song_objs[0].id, created_users[0].id)
+            send_play_event(song_objs[1].id, created_users[0].id)
+            send_play_event(song_objs[2].id, created_users[1].id)
 
         self.stdout.write(self.style.SUCCESS("Seeded demo users and songs."))

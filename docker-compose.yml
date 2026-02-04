@@ -15,8 +15,69 @@ services:
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_REPLICA1_DB=spotify_read_1
       - POSTGRES_REPLICA2_DB=spotify_read_2
+      - CELERY_BROKER_URL=amqp://rabbitmq:5672//
+      - ANALYTICS_BASE_URL=http://analytics:8001
+      - ANALYTICS_TASK_NAME=analytics_app.tasks.record_play
+      - EMAIL_HOST=mailhog
+      - EMAIL_PORT=1025
+      - EMAIL_USE_TLS=0
+      - DEFAULT_FROM_EMAIL=mini-spotify@example.com
+      - FRONTEND_BASE_URL=http://localhost:8000
     depends_on:
       - db
+      - rabbitmq
+      - analytics
+      - mailhog
+
+  analytics:
+    build: .
+    command: python analytics_service/manage.py runserver 0.0.0.0:8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+    environment:
+      - DJANGO_SETTINGS_MODULE=analytics_service.settings
+      - DJANGO_DEBUG=1
+      - DJANGO_SECRET_KEY=dev-secret-key-change-me
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - ANALYTICS_DB=analytics
+      - CELERY_BROKER_URL=amqp://rabbitmq:5672//
+    depends_on:
+      - db
+      - rabbitmq
+
+  analytics_worker:
+    build: .
+    command: celery -A analytics_service.celery worker -l info
+    volumes:
+      - .:/app
+    environment:
+      - DJANGO_SETTINGS_MODULE=analytics_service.settings
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - ANALYTICS_DB=analytics
+      - CELERY_BROKER_URL=amqp://rabbitmq:5672//
+    depends_on:
+      - analytics
+      - rabbitmq
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
   db:
     image: postgres:16-alpine
     environment:

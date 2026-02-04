@@ -5,13 +5,16 @@
    - `docker compose up --build`
 2. In another terminal, run migrations:
    - `docker compose run --rm web python manage.py migrate`
+   - `docker compose run --rm analytics python analytics_service/manage.py migrate`
 3. Seed demo data (songs + users):
    - `docker compose run --rm web python manage.py seed_data`
 4. Sync read replicas (system design demo):
    - `docker compose run --rm web python manage.py sync_replicas`
-3. (Optional) Create admin user:
+5. (Optional) Create admin user:
    - `docker compose run --rm web python manage.py createsuperuser`
-4. Open `http://localhost:8000`
+6. Open `http://localhost:8000`
+7. Mailhog UI (SMTP inbox): `http://localhost:8025`
+8. RabbitMQ management UI: `http://localhost:15672` (guest/guest)
 
 ## Add Songs
 Use Django admin (`/admin`) to create Artists, Albums, Genres, and Songs.
@@ -39,12 +42,26 @@ Upload audio files on Song records (stored in `media/`).
 - Read replicas: `replica1` and `replica2` are configured in `spotify_clone/settings.py` and used by `spotify_clone/db_router.py` for read queries.
 - For local dev, replicas run on the same Postgres instance (separate databases). In real deployment, they'd be actual read replicas.
 - `sync_replicas` uses `dumpdata/loaddata` to copy data into replicas for demo purposes.
+- Microservices:
+  - `web` (core API + SPA)
+  - `analytics` (play events + top charts)
+  - `analytics_worker` (RabbitMQ consumer via Celery)
+  - `rabbitmq` (message broker)
+  - `mailhog` (SMTP inbox for password reset emails)
+  - Analytics API: `GET http://localhost:8001/api/top`, `POST http://localhost:8001/api/plays`
+
+## Password Reset
+1. Go to `/forgot` and request a reset email.
+2. Open the reset link from Mailhog (`http://localhost:8025`).
+3. Set your new password on `/reset`.
 
 ## API (JSON)
 - `POST /api/register` { email, password }
 - `POST /api/login` { email, password }
 - `POST /api/logout`
 - `GET /api/me`
+- `POST /api/password-reset` { email }
+- `POST /api/password-reset/confirm` { uid, token, new_password }
 - `GET /api/songs?q=...`
 - `GET /api/songs/<id>`
 - `GET /api/artists`

@@ -35,7 +35,7 @@ function getCSRFToken() {
   return "";
 }
 
-function AuthPanel({ user, onAuth }) {
+function AuthPanel({ user, onAuth, onForgot }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -80,6 +80,7 @@ function AuthPanel({ user, onAuth }) {
         <button className="btn" onClick={handleLogin}>Login</button>
         <button className="btn ghost" onClick={handleRegister}>Register</button>
       </div>
+      <button className="link" onClick={onForgot}>Forgot password?</button>
     </div>
   );
 }
@@ -144,6 +145,10 @@ function App() {
   const [activePlaylist, setActivePlaylist] = useState(null);
   const [route, setRoute] = useState(window.location.pathname);
   const [nowPlaying, setNowPlaying] = useState(null);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotStatus, setForgotStatus] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetStatus, setResetStatus] = useState("");
   const audioRef = React.useRef(null);
 
   async function loadMe() {
@@ -328,6 +333,27 @@ function App() {
     };
   }, [songs, likes, library]);
 
+  const resetParams = useMemo(() => new URLSearchParams(window.location.search), [route]);
+  const resetUid = resetParams.get("uid");
+  const resetToken = resetParams.get("token");
+
+  async function handleForgotSubmit() {
+    if (!forgotEmail) return;
+    await API.request("/api/password-reset", "POST", { email: forgotEmail });
+    setForgotStatus("If that email exists, a reset link was sent.");
+  }
+
+  async function handleResetSubmit() {
+    if (!resetUid || !resetToken || !resetPassword) return;
+    await API.request("/api/password-reset/confirm", "POST", {
+      uid: resetUid,
+      token: resetToken,
+      new_password: resetPassword,
+    });
+    setResetStatus("Password updated. You can log in now.");
+    navigate("/");
+  }
+
   const routes = [
     { path: "/", label: "Home" },
     { path: "/search", label: "Search" },
@@ -363,7 +389,7 @@ function App() {
           </div>
         </div>
         <div className="hero-panel">
-          <AuthPanel user={user} onAuth={setUser} />
+          <AuthPanel user={user} onAuth={setUser} onForgot={() => navigate("/forgot")} />
         </div>
       </header>
 
@@ -379,6 +405,42 @@ function App() {
             </button>
           ))}
         </nav>
+
+        {route === "/forgot" && (
+          <Section title="Forgot Password" subtitle="We will email you a reset link.">
+            <div className="card form-card">
+              <div className="field">
+                <label>Email</label>
+                <input value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
+              </div>
+              <button className="btn" onClick={handleForgotSubmit}>Send reset link</button>
+              {forgotStatus && <p className="muted">{forgotStatus}</p>}
+            </div>
+          </Section>
+        )}
+
+        {route === "/reset" && (
+          <Section title="Set New Password" subtitle="Use the link from your email.">
+            <div className="card form-card">
+              {!resetUid || !resetToken ? (
+                <p className="muted">Missing reset token. Please request a new reset link.</p>
+              ) : (
+                <React.Fragment>
+                  <div className="field">
+                    <label>New password</label>
+                    <input
+                      type="password"
+                      value={resetPassword}
+                      onChange={(e) => setResetPassword(e.target.value)}
+                    />
+                  </div>
+                  <button className="btn" onClick={handleResetSubmit}>Update password</button>
+                  {resetStatus && <p className="muted">{resetStatus}</p>}
+                </React.Fragment>
+              )}
+            </div>
+          </Section>
+        )}
 
         {route === "/" && (
           <React.Fragment>
