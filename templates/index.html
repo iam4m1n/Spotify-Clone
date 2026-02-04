@@ -8,8 +8,37 @@
   </head>
   <body>
     <div id="app">
-      <h1>Mini Spotify</h1>
-      <p>SPA bootstrapping...</p>
+      <header class="topbar">
+        <div class="brand">Mini Spotify</div>
+        <div id="auth-status"></div>
+      </header>
+
+      <main class="layout">
+        <section class="panel left">
+          <h2>Search</h2>
+          <div class="search">
+            <input id="search-input" type="text" placeholder="Search songs, artists, albums" />
+            <button id="search-btn">Search</button>
+          </div>
+          <div id="songs-list" class="list"></div>
+        </section>
+
+        <section class="panel right">
+          <div class="tabs">
+            <button class="tab active" data-tab="library">Library</button>
+            <button class="tab" data-tab="likes">Likes</button>
+            <button class="tab" data-tab="recs">Recommendations</button>
+          </div>
+          <div id="tab-library" class="list"></div>
+          <div id="tab-likes" class="list hidden"></div>
+          <div id="tab-recs" class="list hidden"></div>
+        </section>
+      </main>
+
+      <footer class="player">
+        <div id="now-playing">Nothing playing</div>
+        <audio id="audio" controls></audio>
+      </footer>
     </div>
     <script src="/static/app.js"></script>
   </body>

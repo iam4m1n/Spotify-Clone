@@ -7,11 +7,13 @@ from django.contrib.auth.models import User
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from .models import Genre, Like, LibraryEntry, Song
 
 
+@ensure_csrf_cookie
 def index(request):
     return render(request, "index.html")
 
