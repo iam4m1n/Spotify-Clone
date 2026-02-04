@@ -1,0 +1,19 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("api/register", views.register_view, name="register"),
+    path("api/login", views.login_view, name="login"),
+    path("api/logout", views.logout_view, name="logout"),
+    path("api/me", views.me_view, name="me"),
+    path("api/songs", views.songs_view, name="songs"),
+    path("api/songs/<int:song_id>", views.song_detail_view, name="song_detail"),
+    path("api/library", views.library_view, name="library"),
+    path("api/library/add", views.library_add_view, name="library_add"),
+    path("api/library/remove", views.library_remove_view, name="library_remove"),
+    path("api/likes", views.likes_view, name="likes"),
+    path("api/likes/add", views.like_add_view, name="like_add"),
+    path("api/likes/remove", views.like_remove_view, name="like_remove"),
+    path("api/recommendations", views.recommendations_view, name="recommendations"),
+]
