@@ -16,6 +16,9 @@
 7. Mailhog UI (SMTP inbox): `http://localhost:8025`
 8. RabbitMQ management UI: `http://localhost:15672` (guest/guest)
 
+## Troubleshooting
+- If `analytics` fails with `cannot import name 'Celery'`, rebuild after pulling latest changes (this was a module name collision).
+
 ## Add Songs
 Use Django admin (`/admin`) to create Artists, Albums, Genres, and Songs.
 Upload audio files on Song records (stored in `media/`).

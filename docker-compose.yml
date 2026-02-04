@@ -1,6 +1,7 @@
 services:
   web:
     build: .
+    command: sh -c "python scripts/wait_for_db.py && python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8000:8000"
     volumes:
@@ -31,7 +32,7 @@ services:
 
   analytics:
     build: .
-    command: python analytics_service/manage.py runserver 0.0.0.0:8001
+    command: sh -c "python scripts/wait_for_db.py && python analytics_service/manage.py runserver 0.0.0.0:8001"
     ports:
       - "8001:8001"
     volumes:
@@ -52,7 +53,7 @@ services:
 
   analytics_worker:
     build: .
-    command: celery -A analytics_service.celery worker -l info
+    command: celery -A analytics_service.celery_app worker -l info
     volumes:
       - .:/app
     environment:
@@ -87,6 +88,11 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d spotify"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   db_data:
