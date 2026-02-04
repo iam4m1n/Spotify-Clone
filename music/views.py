@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
-from django.db.models import Case, Count, When
+from django.db.models import Case, Count, Q, When
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils.encoding import force_bytes, force_str
@@ -158,11 +158,26 @@ def songs_view(request):
     query = (request.GET.get("q") or "").strip().lower()
     songs = Song.objects.select_related("artist", "album").prefetch_related("genres")
     if query:
+        candidates = songs.filter(
+            Q(title__icontains=query)
+            | Q(artist__name__icontains=query)
+            | Q(album__title__icontains=query)
+        ).distinct()
+
         scored = []
-        for song in songs:
-            hay = f"{song.title} {song.artist.name} {song.album.title if song.album else ''}".lower()
+        for song in candidates:
+            title = song.title.lower()
+            artist = song.artist.name.lower()
+            album = song.album.title.lower() if song.album else ""
+            hay = f"{title} {artist} {album}"
             score = SequenceMatcher(None, query, hay).ratio()
-            if score >= 0.3:
+            if query in title:
+                score += 0.4
+            if title.startswith(query):
+                score += 0.3
+            if query in artist:
+                score += 0.2
+            if score >= 0.2:
                 scored.append((score, song))
         scored.sort(key=lambda item: item[0], reverse=True)
         songs = [song for _, song in scored]
