@@ -22,6 +22,15 @@ Upload audio files on Song records (stored in `media/`).
 
 ## Notes
 - Seeded songs do not include audio files. Add MP3 files via `/admin` if you want playback.
+- The UI is multi-page (client-side routing). Direct refresh of routes is supported by Django catch-all routing.
+- If you already have a local `db.sqlite3` from a previous schema, delete it and rerun `migrate` to apply the new models.
+
+## New Features (Spotify-like)
+- Multi-page navigation (Home, Search, Library, Likes, Recommendations, Playlists, Recent, Artists, Albums)
+- Top charts (`/api/featured`) based on plays or likes
+- Recently played (`/api/recent`) and play tracking (`/api/plays`)
+- Playlists (create/list/add/remove)
+- Artists and albums index pages
 
 ## API (JSON)
 - `POST /api/register` { email, password }
@@ -30,6 +39,11 @@ Upload audio files on Song records (stored in `media/`).
 - `GET /api/me`
 - `GET /api/songs?q=...`
 - `GET /api/songs/<id>`
+- `GET /api/artists`
+- `GET /api/albums`
+- `GET /api/featured`
+- `GET /api/recent`
+- `POST /api/plays` { song_id }
 - `GET /api/library`
 - `POST /api/library/add` { song_id }
 - `POST /api/library/remove` { song_id }
@@ -37,3 +51,8 @@ Upload audio files on Song records (stored in `media/`).
 - `POST /api/likes/add` { song_id }
 - `POST /api/likes/remove` { song_id }
 - `GET /api/recommendations`
+- `GET /api/playlists`
+- `POST /api/playlists` { name }
+- `GET /api/playlists/<id>`
+- `POST /api/playlists/<id>/add` { song_id }
+- `POST /api/playlists/<id>/remove` { song_id }

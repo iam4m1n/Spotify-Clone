@@ -10,7 +10,7 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from .models import Genre, Like, LibraryEntry, Song
+from .models import Genre, Like, LibraryEntry, PlayEvent, Playlist, PlaylistItem, Song
 
 
 @ensure_csrf_cookie
@@ -41,6 +41,24 @@ def _song_to_dict(song, user=None):
         "audio_url": song.audio_file.url if song.audio_file else None,
         "liked": liked,
         "in_library": in_library,
+    }
+
+
+def _artist_to_dict(artist):
+    return {
+        "id": artist.id,
+        "name": artist.name,
+        "song_count": getattr(artist, "song_count", 0),
+    }
+
+
+def _album_to_dict(album):
+    return {
+        "id": album.id,
+        "title": album.title,
+        "artist": album.artist.name,
+        "year": album.year,
+        "song_count": getattr(album, "song_count", 0),
     }
 
 
@@ -109,6 +127,37 @@ def song_detail_view(request, song_id):
     except Song.DoesNotExist:
         return JsonResponse({"error": "not found"}, status=404)
     return JsonResponse(_song_to_dict(song, request.user))
+
+
+@require_http_methods(["GET"])
+def artists_view(request):
+    artists = Song.objects.values("artist__id", "artist__name").annotate(song_count=Count("id")).order_by("-song_count")
+    results = [
+        {"id": item["artist__id"], "name": item["artist__name"], "song_count": item["song_count"]}
+        for item in artists
+    ]
+    return JsonResponse({"results": results})
+
+
+@require_http_methods(["GET"])
+def albums_view(request):
+    albums = (
+        Song.objects.values("album__id", "album__title", "album__artist__name", "album__year")
+        .annotate(song_count=Count("id"))
+        .order_by("-song_count")
+    )
+    results = [
+        {
+            "id": item["album__id"],
+            "title": item["album__title"],
+            "artist": item["album__artist__name"],
+            "year": item["album__year"],
+            "song_count": item["song_count"],
+        }
+        for item in albums
+        if item["album__id"] is not None
+    ]
+    return JsonResponse({"results": results})
 
 
 @login_required
@@ -213,3 +262,112 @@ def recommendations_view(request):
             .prefetch_related("genres")[:20]
         )
     return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
+
+
+@login_required
+@require_http_methods(["GET"])
+def recent_view(request):
+    events = (
+        PlayEvent.objects.filter(user=request.user)
+        .select_related("song", "song__artist", "song__album")
+        .prefetch_related("song__genres")[:30]
+    )
+    songs = [event.song for event in events]
+    return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
+
+
+@require_http_methods(["GET"])
+def featured_view(request):
+    by_plays = (
+        Song.objects.annotate(play_count=Count("playevent"))
+        .order_by("-play_count", "title")
+        .select_related("artist", "album")
+        .prefetch_related("genres")[:20]
+    )
+    if by_plays and by_plays[0].play_count > 0:
+        songs = by_plays
+    else:
+        songs = (
+            Song.objects.annotate(like_count=Count("like"))
+            .order_by("-like_count", "title")
+            .select_related("artist", "album")
+            .prefetch_related("genres")[:20]
+        )
+    return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
+
+
+@login_required
+@require_http_methods(["POST"])
+def play_view(request):
+    data = _json_body(request)
+    song_id = data.get("song_id")
+    if not song_id:
+        return JsonResponse({"error": "song_id required"}, status=400)
+    try:
+        song = Song.objects.get(id=song_id)
+    except Song.DoesNotExist:
+        return JsonResponse({"error": "not found"}, status=404)
+    PlayEvent.objects.create(user=request.user, song=song)
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def playlists_view(request):
+    if request.method == "POST":
+        data = _json_body(request)
+        name = (data.get("name") or "").strip()
+        if not name:
+            return JsonResponse({"error": "name required"}, status=400)
+        playlist, _ = Playlist.objects.get_or_create(user=request.user, name=name)
+        return JsonResponse({"id": playlist.id, "name": playlist.name})
+
+    playlists = Playlist.objects.filter(user=request.user).order_by("name")
+    results = [{"id": p.id, "name": p.name} for p in playlists]
+    return JsonResponse({"results": results})
+
+
+@login_required
+@require_http_methods(["GET"])
+def playlist_detail_view(request, playlist_id):
+    try:
+        playlist = Playlist.objects.get(id=playlist_id, user=request.user)
+    except Playlist.DoesNotExist:
+        return JsonResponse({"error": "not found"}, status=404)
+    items = (
+        PlaylistItem.objects.filter(playlist=playlist)
+        .select_related("song", "song__artist", "song__album")
+        .prefetch_related("song__genres")
+    )
+    songs = [item.song for item in items]
+    return JsonResponse({"id": playlist.id, "name": playlist.name, "songs": [_song_to_dict(song, request.user) for song in songs]})
+
+
+@login_required
+@require_http_methods(["POST"])
+def playlist_add_view(request, playlist_id):
+    data = _json_body(request)
+    song_id = data.get("song_id")
+    if not song_id:
+        return JsonResponse({"error": "song_id required"}, status=400)
+    try:
+        playlist = Playlist.objects.get(id=playlist_id, user=request.user)
+    except Playlist.DoesNotExist:
+        return JsonResponse({"error": "playlist not found"}, status=404)
+    try:
+        song = Song.objects.get(id=song_id)
+    except Song.DoesNotExist:
+        return JsonResponse({"error": "song not found"}, status=404)
+    PlaylistItem.objects.get_or_create(playlist=playlist, song=song)
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_http_methods(["POST"])
+def playlist_remove_view(request, playlist_id):
+    data = _json_body(request)
+    song_id = data.get("song_id")
+    if not song_id:
+        return JsonResponse({"error": "song_id required"}, status=400)
+    PlaylistItem.objects.filter(playlist_id=playlist_id, playlist__user=request.user, song_id=song_id).delete()
+    return JsonResponse({"ok": True})

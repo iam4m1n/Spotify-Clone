@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
-from music.models import Album, Artist, Genre, Like, LibraryEntry, Song
+from music.models import Album, Artist, Genre, Like, LibraryEntry, PlayEvent, Playlist, PlaylistItem, Song
 
 
 class Command(BaseCommand):
@@ -78,5 +78,11 @@ class Command(BaseCommand):
             Like.objects.get_or_create(user=created_users[1], song=song_objs[3])
             LibraryEntry.objects.get_or_create(user=created_users[0], song=song_objs[2])
             LibraryEntry.objects.get_or_create(user=created_users[2], song=song_objs[4])
+            playlist, _ = Playlist.objects.get_or_create(user=created_users[0], name="Night Drives")
+            PlaylistItem.objects.get_or_create(playlist=playlist, song=song_objs[0])
+            PlaylistItem.objects.get_or_create(playlist=playlist, song=song_objs[4])
+            PlayEvent.objects.create(user=created_users[0], song=song_objs[0])
+            PlayEvent.objects.create(user=created_users[0], song=song_objs[1])
+            PlayEvent.objects.create(user=created_users[1], song=song_objs[2])
 
         self.stdout.write(self.style.SUCCESS("Seeded demo users and songs."))

@@ -84,7 +84,7 @@ function AuthPanel({ user, onAuth }) {
   );
 }
 
-function SongCard({ song, onPlay, onLike, onLibrary, signedIn }) {
+function SongCard({ song, onPlay, onLike, onLibrary, signedIn, onPlaylist, onRemoveFromPlaylist }) {
   return (
     <div className="card">
       <div className="card-main">
@@ -102,6 +102,16 @@ function SongCard({ song, onPlay, onLike, onLibrary, signedIn }) {
         <button className="btn ghost small" onClick={() => onLibrary(song)} disabled={!signedIn}>
           {song.in_library ? "Remove" : "Add"}
         </button>
+        {onPlaylist && (
+          <button className="btn ghost small" onClick={() => onPlaylist(song)} disabled={!signedIn}>
+            Add to playlist
+          </button>
+        )}
+        {onRemoveFromPlaylist && (
+          <button className="btn ghost small" onClick={() => onRemoveFromPlaylist(song)}>
+            Remove from playlist
+          </button>
+        )}
       </div>
     </div>
   );
@@ -126,6 +136,13 @@ function App() {
   const [library, setLibrary] = useState([]);
   const [likes, setLikes] = useState([]);
   const [recs, setRecs] = useState([]);
+  const [featured, setFeatured] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [artists, setArtists] = useState([]);
+  const [albums, setAlbums] = useState([]);
+  const [playlists, setPlaylists] = useState([]);
+  const [activePlaylist, setActivePlaylist] = useState(null);
+  const [route, setRoute] = useState(window.location.pathname);
   const [nowPlaying, setNowPlaying] = useState(null);
   const audioRef = React.useRef(null);
 
@@ -166,11 +183,56 @@ function App() {
     setRecs(data.results || []);
   }
 
+  async function loadFeatured() {
+    const data = await API.request("/api/featured");
+    setFeatured(data.results || []);
+  }
+
+  async function loadRecent() {
+    if (!user) {
+      setRecent([]);
+      return;
+    }
+    const data = await API.request("/api/recent");
+    setRecent(data.results || []);
+  }
+
+  async function loadArtists() {
+    const data = await API.request("/api/artists");
+    setArtists(data.results || []);
+  }
+
+  async function loadAlbums() {
+    const data = await API.request("/api/albums");
+    setAlbums(data.results || []);
+  }
+
+  async function loadPlaylists() {
+    if (!user) {
+      setPlaylists([]);
+      setActivePlaylist(null);
+      return;
+    }
+    const data = await API.request("/api/playlists");
+    setPlaylists(data.results || []);
+  }
+
+  async function loadPlaylistDetail(playlistId) {
+    if (!user || !playlistId) return;
+    const data = await API.request(`/api/playlists/${playlistId}`);
+    setActivePlaylist(data);
+  }
+
   async function refreshAll() {
     await loadSongs();
     await loadLibrary();
     await loadLikes();
     await loadRecs();
+    await loadFeatured();
+    await loadRecent();
+    await loadArtists();
+    await loadAlbums();
+    await loadPlaylists();
   }
 
   async function handlePlay(song) {
@@ -179,6 +241,10 @@ function App() {
       audioRef.current.src = song.audio_url;
       audioRef.current.play();
       setNowPlaying(song);
+      if (user) {
+        await API.request("/api/plays", "POST", { song_id: song.id });
+        loadRecent();
+      }
     }
   }
 
@@ -202,6 +268,44 @@ function App() {
     refreshAll();
   }
 
+  async function handleCreatePlaylist() {
+    if (!user) return alert("Login required");
+    const name = window.prompt("Playlist name?");
+    if (!name) return;
+    await API.request("/api/playlists", "POST", { name });
+    await loadPlaylists();
+  }
+
+  async function handleAddToPlaylist(song) {
+    if (!user) return alert("Login required");
+    if (!playlists.length) {
+      alert("Create a playlist first.");
+      return;
+    }
+    const name = window.prompt(
+      "Add to which playlist? Type the exact name:\n" + playlists.map((p) => p.name).join(", ")
+    );
+    if (!name) return;
+    const playlist = playlists.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (!playlist) {
+      alert("Playlist not found.");
+      return;
+    }
+    await API.request(`/api/playlists/${playlist.id}/add`, "POST", { song_id: song.id });
+    loadPlaylistDetail(playlist.id);
+  }
+
+  async function handleRemoveFromPlaylist(song) {
+    if (!activePlaylist) return;
+    await API.request(`/api/playlists/${activePlaylist.id}/remove`, "POST", { song_id: song.id });
+    loadPlaylistDetail(activePlaylist.id);
+  }
+
+  function navigate(path) {
+    window.history.pushState({}, "", path);
+    setRoute(path);
+  }
+
   useEffect(() => {
     loadMe().then(refreshAll);
   }, []);
@@ -210,6 +314,12 @@ function App() {
     refreshAll();
   }, [user]);
 
+  useEffect(() => {
+    const onPop = () => setRoute(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   const heroStats = useMemo(() => {
     return {
       songs: songs.length,
@@ -217,6 +327,18 @@ function App() {
       library: library.length,
     };
   }, [songs, likes, library]);
+
+  const routes = [
+    { path: "/", label: "Home" },
+    { path: "/search", label: "Search" },
+    { path: "/library", label: "Library" },
+    { path: "/likes", label: "Likes" },
+    { path: "/recs", label: "Recommendations" },
+    { path: "/playlists", label: "Playlists" },
+    { path: "/recent", label: "Recent" },
+    { path: "/artists", label: "Artists" },
+    { path: "/albums", label: "Albums" },
+  ];
 
   return (
     <div className="app">
@@ -246,32 +368,81 @@ function App() {
       </header>
 
       <main className="main">
-        <Section title="Search" subtitle="Find songs by title, artist, or album.">
-          <div className="search-bar">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search songs"
-            />
-            <button className="btn" onClick={loadSongs}>Search</button>
-          </div>
-          <div className="grid">
-            {songs.map((song) => (
-              <SongCard
-                key={song.id}
-                song={song}
-                onPlay={handlePlay}
-                onLike={handleLike}
-                onLibrary={handleLibrary}
-                signedIn={!!user}
-              />
-            ))}
-          </div>
-        </Section>
+        <nav className="nav">
+          {routes.map((r) => (
+            <button
+              key={r.path}
+              className={`nav-link ${route === r.path ? "active" : ""}`}
+              onClick={() => navigate(r.path)}
+            >
+              {r.label}
+            </button>
+          ))}
+        </nav>
 
-        <div className="columns">
+        {route === "/" && (
+          <>
+            <Section title="Top Charts" subtitle="Most played right now.">
+              <div className="grid">
+                {featured.map((song) => (
+                  <SongCard
+                    key={song.id}
+                    song={song}
+                    onPlay={handlePlay}
+                    onLike={handleLike}
+                    onLibrary={handleLibrary}
+                    onPlaylist={handleAddToPlaylist}
+                    signedIn={!!user}
+                  />
+                ))}
+              </div>
+            </Section>
+            <Section title="Recommended For You" subtitle="Fresh picks based on your taste.">
+              <div className="grid">
+                {recs.map((song) => (
+                  <SongCard
+                    key={song.id}
+                    song={song}
+                    onPlay={handlePlay}
+                    onLike={handleLike}
+                    onLibrary={handleLibrary}
+                    signedIn={!!user}
+                  />
+                ))}
+              </div>
+            </Section>
+          </>
+        )}
+
+        {route === "/search" && (
+          <Section title="Search" subtitle="Find songs by title, artist, or album.">
+            <div className="search-bar">
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search songs"
+              />
+              <button className="btn" onClick={loadSongs}>Search</button>
+            </div>
+            <div className="grid">
+              {songs.map((song) => (
+                <SongCard
+                  key={song.id}
+                  song={song}
+                  onPlay={handlePlay}
+                  onLike={handleLike}
+                  onLibrary={handleLibrary}
+                  onPlaylist={handleAddToPlaylist}
+                  signedIn={!!user}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {route === "/library" && (
           <Section title="Library" subtitle="Your saved tracks.">
-            <div className="stack">
+            <div className="grid">
               {library.map((song) => (
                 <SongCard
                   key={song.id}
@@ -284,9 +455,11 @@ function App() {
               ))}
             </div>
           </Section>
+        )}
 
+        {route === "/likes" && (
           <Section title="Likes" subtitle="Your favorites.">
-            <div className="stack">
+            <div className="grid">
               {likes.map((song) => (
                 <SongCard
                   key={song.id}
@@ -299,9 +472,11 @@ function App() {
               ))}
             </div>
           </Section>
+        )}
 
+        {route === "/recs" && (
           <Section title="Recommendations" subtitle="Based on your taste.">
-            <div className="stack">
+            <div className="grid">
               {recs.map((song) => (
                 <SongCard
                   key={song.id}
@@ -314,7 +489,85 @@ function App() {
               ))}
             </div>
           </Section>
-        </div>
+        )}
+
+        {route === "/playlists" && (
+          <Section title="Playlists" subtitle="Create playlists and add songs.">
+            <div className="playlist-bar">
+              <button className="btn" onClick={handleCreatePlaylist} disabled={!user}>New Playlist</button>
+              <div className="playlist-list">
+                {playlists.map((p) => (
+                  <button
+                    key={p.id}
+                    className={`nav-link ${activePlaylist && activePlaylist.id === p.id ? "active" : ""}`}
+                    onClick={() => loadPlaylistDetail(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {activePlaylist && (
+              <div className="grid">
+                {activePlaylist.songs.map((song) => (
+                  <SongCard
+                    key={song.id}
+                    song={song}
+                    onPlay={handlePlay}
+                    onLike={handleLike}
+                    onLibrary={handleLibrary}
+                    onRemoveFromPlaylist={handleRemoveFromPlaylist}
+                    signedIn={!!user}
+                  />
+                ))}
+              </div>
+            )}
+          </Section>
+        )}
+
+        {route === "/recent" && (
+          <Section title="Recently Played" subtitle="Your last plays.">
+            <div className="grid">
+              {recent.map((song) => (
+                <SongCard
+                  key={song.id}
+                  song={song}
+                  onPlay={handlePlay}
+                  onLike={handleLike}
+                  onLibrary={handleLibrary}
+                  signedIn={!!user}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {route === "/artists" && (
+          <Section title="Artists" subtitle="Most represented artists.">
+            <div className="stats-grid">
+              {artists.map((artist) => (
+                <div key={artist.id} className="stat-card">
+                  <div className="card-title">{artist.name}</div>
+                  <div className="card-meta">{artist.song_count} songs</div>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {route === "/albums" && (
+          <Section title="Albums" subtitle="Albums in your catalog.">
+            <div className="stats-grid">
+              {albums.map((album) => (
+                <div key={album.id} className="stat-card">
+                  <div className="card-title">{album.title}</div>
+                  <div className="card-meta">{album.artist} • {album.year || "—"}</div>
+                  <div className="card-tags">{album.song_count} tracks</div>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
       </main>
 
       <footer className="player">
