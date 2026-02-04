@@ -53,7 +53,7 @@ services:
 
   analytics_worker:
     build: .
-    command: celery -A analytics_service.celery_app worker -l info
+    command: sh -c "python scripts/wait_for_db.py && celery -A analytics_service.celery_app worker -l info"
     volumes:
       - .:/app
     environment:
