@@ -31,7 +31,9 @@ def _available_replicas():
         try:
             conn = connections[alias]
             with conn.cursor() as cursor:
-                cursor.execute("SELECT 1 FROM django_migrations LIMIT 1;")
+                tables = conn.introspection.table_names(cursor)
+            if "django_migrations" not in tables:
+                raise RuntimeError("migrations not applied")
             _REPLICA_READY[alias] = True
             available.append(alias)
         except Exception:

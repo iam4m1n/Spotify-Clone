@@ -22,7 +22,12 @@ class Command(BaseCommand):
                 dump_path = tmp.name
 
             with open(dump_path, "w") as dump_file:
-                call_command("dumpdata", database="default", stdout=dump_file)
+                call_command(
+                    "dumpdata",
+                    database="default",
+                    exclude=["contenttypes", "auth.permission"],
+                    stdout=dump_file,
+                )
 
             for alias in replicas:
                 self.stdout.write(self.style.WARNING(f"Syncing Postgres replica: {alias}"))

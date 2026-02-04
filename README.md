@@ -30,6 +30,7 @@ Upload audio files on Song records (stored in `media/`).
 - The UI is multi-page (client-side routing). Direct refresh of routes is supported by Django catch-all routing.
 - If you already have a local `db.sqlite3` from a previous schema, delete it. This project now uses Postgres.
 - Reads are load-balanced across two Postgres read replicas (`spotify_read_1`, `spotify_read_2`). Writes always go to `spotify`.
+- If `sync_replicas` fails due to duplicate content types, reset replica databases by running `docker compose down -v` and re-run migrations.
 
 ## New Features (Spotify-like)
 - Multi-page navigation (Home, Search, Library, Likes, Recommendations, Playlists, Recent, Artists, Albums)
