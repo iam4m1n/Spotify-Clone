@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "Mini Spotify API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Web API",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/register"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/login"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/logout"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me"
+          }
+        },
+        {
+          "name": "Password Reset Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/password-reset"
+          }
+        },
+        {
+          "name": "Password Reset Confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uid\": \"{{uid}}\",\n  \"token\": \"{{token}}\",\n  \"new_password\": \"{{newPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/password-reset/confirm"
+          }
+        },
+        {
+          "name": "Songs Search",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/songs?q={{query}}"
+          }
+        },
+        {
+          "name": "Song Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/songs/{{songId}}"
+          }
+        },
+        {
+          "name": "Artists",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artists"
+          }
+        },
+        {
+          "name": "Albums",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/albums"
+          }
+        },
+        {
+          "name": "Featured",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/featured"
+          }
+        },
+        {
+          "name": "Recent",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/recent"
+          }
+        },
+        {
+          "name": "Play Song",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/plays"
+          }
+        },
+        {
+          "name": "Library",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/library"
+          }
+        },
+        {
+          "name": "Library Add",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/library/add"
+          }
+        },
+        {
+          "name": "Library Remove",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/library/remove"
+          }
+        },
+        {
+          "name": "Likes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/likes"
+          }
+        },
+        {
+          "name": "Like Add",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/likes/add"
+          }
+        },
+        {
+          "name": "Like Remove",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/likes/remove"
+          }
+        },
+        {
+          "name": "Recommendations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/recommendations"
+          }
+        },
+        {
+          "name": "Playlists",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/playlists"
+          }
+        },
+        {
+          "name": "Playlist Create",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var data = pm.response.json();",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('playlistId', data.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My Mix\"\n}"
+            },
+            "url": "{{baseUrl}}/api/playlists"
+          }
+        },
+        {
+          "name": "Playlist Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/playlists/{{playlistId}}"
+          }
+        },
+        {
+          "name": "Playlist Add",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/playlists/{{playlistId}}/add"
+          }
+        },
+        {
+          "name": "Playlist Remove",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/playlists/{{playlistId}}/remove"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics API",
+      "item": [
+        {
+          "name": "Ingest Play",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"song_id\": {{songId}},\n  \"user_id\": 1\n}"
+            },
+            "url": "{{analyticsUrl}}/api/plays"
+          }
+        },
+        {
+          "name": "Top Songs",
+          "request": {
+            "method": "GET",
+            "url": "{{analyticsUrl}}/api/top?limit=20&days=30"
+          }
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{analyticsUrl}}/health"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "analyticsUrl", "value": "http://localhost:8001" },
+    { "key": "email", "value": "alex@demo.com" },
+    { "key": "password", "value": "demo1234" },
+    { "key": "songId", "value": "1" },
+    { "key": "playlistId", "value": "1" },
+    { "key": "query", "value": "love" },
+    { "key": "uid", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "newPassword", "value": "newdemo1234" }
+  ]
+}
