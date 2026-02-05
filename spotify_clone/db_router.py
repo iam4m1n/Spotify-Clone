@@ -6,11 +6,14 @@ from django.db import connections
 
 READ_REPLICA_ALIASES = ["replica1", "replica2"]
 _REPLICA_READY = {}
-_READ_REPLICA_ENABLED = os.environ.get("READ_REPLICA_ENABLED", "1") == "1"
+
+
+def _read_replica_enabled():
+    return bool(getattr(settings, "READ_REPLICA_ENABLED", True))
 
 
 def _available_replicas():
-    if not _READ_REPLICA_ENABLED:
+    if not _read_replica_enabled():
         return []
     available = []
     for alias in READ_REPLICA_ALIASES:
@@ -56,6 +59,23 @@ class ReadReplicaRouter:
 
     def db_for_write(self, model, **hints):
         return "default"
+
+    def allow_relation(self, obj1, obj2, **hints):
+        """
+        Allow relations when both objects are in the same database.
+        This prevents admin from blocking FK assignment between models
+        read from replicas and new objects written to default.
+        """
+        db1 = getattr(obj1._state, "db", None)
+        db2 = getattr(obj2._state, "db", None)
+        if db1 is None or db2 is None:
+            return True
+        if db1 == db2:
+            return True
+        if {db1, db2}.issubset({"default", "replica1", "replica2"}):
+            # Allow relations across logical replicas; writes still go to default.
+            return True
+        return None
 
     def allow_migrate(self, db, app_label, model_name=None, **hints):
         return db in ("default", "replica1", "replica2")

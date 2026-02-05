@@ -21,6 +21,7 @@ cat <<'MSG'
 All services are up and tests completed.
 Web:        http://localhost:8000
 Analytics:  http://localhost:8001
+RS:         http://localhost:8002
 Mailhog:    http://localhost:8025
 RabbitMQ:   http://localhost:15672 (guest/guest)
 

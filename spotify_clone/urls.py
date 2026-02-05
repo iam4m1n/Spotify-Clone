@@ -9,7 +9,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.index, name="index"),
     path("", include("music.urls")),
-    re_path(r"^(?!api/|admin/).*$", views.index),
+    re_path(r"^(?!api/|admin/|media/|static/).*$", views.index),
 ]
 
 if settings.DEBUG:

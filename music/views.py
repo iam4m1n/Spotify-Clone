@@ -69,6 +69,50 @@ def _album_to_dict(album):
     }
 
 
+def _rs_recommendations(user_id, limit=20):
+    base_url = getattr(settings, "RS_BASE_URL", "")
+    if not base_url:
+        return None
+    try:
+        resp = requests.get(
+            f"{base_url}/api/recommendations",
+            params={"user_id": user_id, "limit": limit},
+            timeout=1.5,
+        )
+        if not resp.ok:
+            return None
+        ids = resp.json().get("results", [])
+        return [int(item) for item in ids if item]
+    except requests.RequestException:
+        return None
+
+
+def _fallback_recommendations(user, limit=20):
+    liked = Like.objects.filter(user=user).values_list("song_id", flat=True)
+    if liked:
+        top_genres = (
+            Genre.objects.filter(song__like__user=user)
+            .annotate(cnt=Count("id"))
+            .order_by("-cnt")
+            .values_list("id", flat=True)[:3]
+        )
+        songs = (
+            Song.objects.filter(genres__id__in=list(top_genres))
+            .exclude(id__in=liked)
+            .distinct()
+            .select_related("artist", "album")
+            .prefetch_related("genres")
+        )[:limit]
+    else:
+        songs = (
+            Song.objects.annotate(like_count=Count("like"))
+            .order_by("-like_count", "title")
+            .select_related("artist", "album")
+            .prefetch_related("genres")[:limit]
+        )
+    return songs
+
+
 @require_http_methods(["POST"])
 def register_view(request):
     data = _json_body(request)
@@ -306,28 +350,23 @@ def like_remove_view(request):
 @login_required
 @require_http_methods(["GET"])
 def recommendations_view(request):
-    liked = Like.objects.filter(user=request.user).values_list("song_id", flat=True)
-    if liked:
-        top_genres = (
-            Genre.objects.filter(song__like__user=request.user)
-            .annotate(cnt=Count("id"))
-            .order_by("-cnt")
-            .values_list("id", flat=True)[:3]
-        )
-        songs = (
-            Song.objects.filter(genres__id__in=list(top_genres))
-            .exclude(id__in=liked)
-            .distinct()
+    try:
+        limit = int(request.GET.get("limit", 20))
+    except (TypeError, ValueError):
+        limit = 20
+    limit = max(1, min(limit, 100))
+    rs_ids = _rs_recommendations(request.user.id, limit=limit)
+    if rs_ids:
+        order = Case(*[When(id=pk, then=pos) for pos, pk in enumerate(rs_ids)])
+        songs = list(
+            Song.objects.filter(id__in=rs_ids)
             .select_related("artist", "album")
             .prefetch_related("genres")
-        )[:20]
-    else:
-        songs = (
-            Song.objects.annotate(like_count=Count("like"))
-            .order_by("-like_count", "title")
-            .select_related("artist", "album")
-            .prefetch_related("genres")[:20]
+            .order_by(order)
         )
+        return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
+
+    songs = _fallback_recommendations(request.user, limit=limit)
     return JsonResponse({"results": [_song_to_dict(song, request.user) for song in songs]})
 
 

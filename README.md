@@ -54,9 +54,11 @@ Upload audio files on Song records (stored in `media/`).
   - `web` (core API + SPA)
   - `analytics` (play events + top charts)
   - `analytics_worker` (RabbitMQ consumer via Celery)
+  - `rs` (recommendation system service: cold-start + hybrid)
   - `rabbitmq` (message broker)
   - `mailhog` (SMTP inbox for password reset emails)
   - Analytics API: `GET http://localhost:8001/api/top`, `POST http://localhost:8001/api/plays`
+  - RS API: `GET http://localhost:8002/api/recommendations?user_id=1&limit=20`
 
 ## Password Reset
 1. Go to `/forgot` and request a reset email.

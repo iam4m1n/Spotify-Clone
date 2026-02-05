@@ -86,6 +86,9 @@ DATABASES = {
 
 DATABASE_ROUTERS = ["spotify_clone.db_router.ReadReplicaRouter"]
 
+# In dev, default to primary reads to avoid stale replicas unless explicitly enabled.
+READ_REPLICA_ENABLED = os.environ.get("READ_REPLICA_ENABLED", "0" if DEBUG else "1") == "1"
+
 AUTH_PASSWORD_VALIDATORS = []
 
 LANGUAGE_CODE = "en-us"
@@ -112,3 +115,6 @@ FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "http://localhost:8000")
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "amqp://rabbitmq:5672//")
 ANALYTICS_BASE_URL = os.environ.get("ANALYTICS_BASE_URL", "http://analytics:8001")
 ANALYTICS_TASK_NAME = os.environ.get("ANALYTICS_TASK_NAME", "analytics_app.tasks.record_play")
+
+RS_BASE_URL = os.environ.get("RS_BASE_URL", "")
+RS_MIN_INTERACTIONS = int(os.environ.get("RS_MIN_INTERACTIONS", "5"))

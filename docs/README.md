@@ -11,4 +11,4 @@
 - `docs/test_plan.md` - Testing strategy
 - `docs/release_plan.md` - Release and deployment plan
 - `docs/roadmap.md` - Post-MVP roadmap
-
+- `docs/rs_service.md` - Recommendation service (RS) details

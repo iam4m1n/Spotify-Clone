@@ -1,0 +1,110 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="ERD">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Artist -->
+        <mxCell id="artist" value="Artist&#xa;----------------&#xa;id (PK)&#xa;name (unique)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="200" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Album -->
+        <mxCell id="album" value="Album&#xa;----------------&#xa;id (PK)&#xa;title&#xa;year&#xa;artist_id (FK)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="300" y="40" width="220" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Genre -->
+        <mxCell id="genre" value="Genre&#xa;----------------&#xa;id (PK)&#xa;name (unique)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="580" y="40" width="200" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Song -->
+        <mxCell id="song" value="Song&#xa;----------------&#xa;id (PK)&#xa;title&#xa;duration_seconds&#xa;audio_file&#xa;artist_id (FK)&#xa;album_id (FK)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="260" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- User -->
+        <mxCell id="user" value="User&#xa;----------------&#xa;id (PK)&#xa;username&#xa;email" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="260" width="200" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Playlist -->
+        <mxCell id="playlist" value="Playlist&#xa;----------------&#xa;id (PK)&#xa;name&#xa;created_at&#xa;user_id (FK)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="220" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- PlaylistItem -->
+        <mxCell id="playlistitem" value="PlaylistItem&#xa;----------------&#xa;id (PK)&#xa;playlist_id (FK)&#xa;song_id (FK)&#xa;added_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="460" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- LibraryEntry -->
+        <mxCell id="library" value="LibraryEntry&#xa;----------------&#xa;id (PK)&#xa;user_id (FK)&#xa;song_id (FK)&#xa;added_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="620" y="260" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Like -->
+        <mxCell id="like" value="Like&#xa;----------------&#xa;id (PK)&#xa;user_id (FK)&#xa;song_id (FK)&#xa;created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="620" y="450" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- PlayEvent -->
+        <mxCell id="playevent" value="PlayEvent&#xa;----------------&#xa;id (PK)&#xa;user_id (FK, nullable)&#xa;song_id (FK)&#xa;played_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="900" y="260" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="r1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="album" target="artist">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="song" target="artist">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="song" target="album">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="playlist" target="user">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r5" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="playlistitem" target="playlist">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r6" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="playlistitem" target="song">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r7" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="library" target="user">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r8" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="library" target="song">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r9" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="like" target="user">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r10" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="like" target="song">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r11" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="playevent" target="user">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r12" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;" edge="1" parent="1" source="playevent" target="song">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

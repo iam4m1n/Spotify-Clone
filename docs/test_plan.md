@@ -3,6 +3,7 @@
 ## Scope
 - API endpoints for auth, search, library, likes, playlists
 - Analytics pipeline (RabbitMQ -> worker -> analytics DB)
+- RS service (cold-start + hybrid recommendations)
 - Password reset flow (Mailhog)
 
 ## Test Types
@@ -22,4 +23,3 @@
 - Confirm top charts update after plays
 - Verify analytics worker consumes tasks
 - Confirm auth reads from primary only
-

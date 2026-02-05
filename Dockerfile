@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
+    PIP_INDEX_URL=https://mirror-pypi.runflare.com/simple \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app

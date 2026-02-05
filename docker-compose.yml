@@ -9,6 +9,7 @@ services:
     environment:
       - DJANGO_DEBUG=1
       - DJANGO_SECRET_KEY=dev-secret-key-change-me
+      - READ_REPLICA_ENABLED=0
       - POSTGRES_HOST=db
       - POSTGRES_PORT=5432
       - POSTGRES_DB=spotify
@@ -19,6 +20,8 @@ services:
       - CELERY_BROKER_URL=amqp://rabbitmq:5672//
       - ANALYTICS_BASE_URL=http://analytics:8001
       - ANALYTICS_TASK_NAME=analytics_app.tasks.record_play
+      - RS_BASE_URL=http://rs:8002
+      - RS_MIN_INTERACTIONS=5
       - EMAIL_HOST=mailhog
       - EMAIL_PORT=1025
       - EMAIL_USE_TLS=0
@@ -29,6 +32,7 @@ services:
       - rabbitmq
       - analytics
       - mailhog
+      - rs
 
   analytics:
     build: .
@@ -67,6 +71,26 @@ services:
     depends_on:
       - analytics
       - rabbitmq
+
+  rs:
+    build:
+      context: .
+      dockerfile: RS/Dockerfile
+    command: sh -c "python /app/scripts/wait_for_db.py && uvicorn service:app --host 0.0.0.0 --port 8002"
+    ports:
+      - "8002:8002"
+    volumes:
+      - .:/app
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=spotify
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - RS_MIN_INTERACTIONS=5
+      - RS_REFRESH_SECONDS=60
+    depends_on:
+      - db
 
   rabbitmq:
     image: rabbitmq:3-management

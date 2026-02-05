@@ -8,11 +8,10 @@
 1. Build images
 2. Start core services (db, rabbitmq, mailhog)
 3. Run migrations
-4. Start web + analytics + worker
+4. Start web + analytics + worker + rs
 5. Run seed data
-6. Verify health endpoints
+6. Verify health endpoints (analytics + rs)
 
 ## Rollback Strategy
 - Re-run previous image tag
 - Restore DB from snapshot (mocked)
-

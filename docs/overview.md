@@ -4,7 +4,7 @@
 Mini Spotify (System Design Course Project)
 
 ## Summary
-A microservice-based music streaming clone with core features: auth, search, library, likes, playlists, recommendations, and analytics. The system includes read replicas, async play-event processing via RabbitMQ, and SMTP-based password reset. The frontend is a lightweight React SPA (CDN + Babel).
+A microservice-based music streaming clone with core features: auth, search, library, likes, playlists, recommendations, and analytics. The system includes read replicas, async play-event processing via RabbitMQ, a standalone recommendation system (cold-start + hybrid), and SMTP-based password reset. The frontend is a lightweight React SPA (CDN + Babel).
 
 ## Goals
 - Demonstrate system design concepts: microservices, read replicas, async messaging.
@@ -25,4 +25,4 @@ A microservice-based music streaming clone with core features: auth, search, lib
 - Analytics service receives play events via RabbitMQ.
 - Read replicas used for non-auth reads.
 - Password reset flow works with SMTP sink.
-
+- RS service returns recommendations for new and returning users.
